@@ -31,7 +31,10 @@
 #include "goconc/net.h"
 
 #include "fd_p.h"
+#include "gc_context_p.h"
 #include "scheduler_p.h"
+#include "goconc/select.h"
+#include "goconc/waitgroup.h"
 
 /// Uses <code>accept4</code> for atomic flags on Linux/BSD, regular <code>accept</code>
 /// with <code>fcntl</code> on macOS. This means that, as is, MacOS can and will leak the file
@@ -245,21 +248,190 @@ gc_fd* gc_net_dial(const char *ip, uint16_t port) {
                 struct sockaddr_in peer_address = {0};
                 socklen_t peer_len = sizeof(peer_address);
                 status = getpeername(fd, (struct sockaddr*)(&peer_address), &peer_len);
+                int peer_errno = errno;
                 // On success break out of the loop since we've connected successfully
                 if (status == 0) break;
                 // If the error is that we're not connected yet, continue the loop
-                if (status == ENOTCONN) continue;
+                if (errno == ENOTCONN) continue;
                 // Otherwise, we failed to connect
                 gc_fd_close(wrapper);
-                errno = socket_errno;
+                errno = peer_errno;
                 return nullptr;
             }
         }
         else {
             gc_fd_close(wrapper);
+            errno = err;
             return nullptr;
         }
     }
+    return wrapper;
+}
+
+/// Determines what to set errno to based on the context's error (or lackthereof)
+/// @param ctx The @link gc_context @endlink
+/// @return An errno corresponding to the error, prioritized in the following order:
+/// - @link ECANCELED @endlink if the context was cancelled.
+/// - @link ETIME @endlink if the context timed out.
+/// - @link ETIMEDOUT @endlink if the operation timed out.
+static error_t gc_dial_ctx_get_err(gc_context* ctx) {
+    // 1. Context was cancelled
+    if (ctx->error == GC_CONTEXT_CANCELLED) return ECANCELED;
+    // 2. Context timed out
+    if (ctx->error == GC_CONTEXT_DEADLINE_EXCEEDED) return ETIME;
+    // If the fd's wait won the race between it getting an error and the context setting its own error,
+    // we still need to act as if the context's own deadline was what made us fail
+    if (ctx->type == GC_CONTEXT_TIMER && gc_monotonic_time_now() >= ctx->timer.deadline) return ETIME;
+    // 3. The operation timed out
+    return ETIMEDOUT;
+}
+
+typedef struct dial_ctx_watcher_arg {
+    gc_channel* done;
+    gc_channel* finished;
+    gc_fd* fd;
+    gc_waitgroup* wg;
+} dial_ctx_watcher_arg;
+/// A helper function ran by the watcher goroutine of a cancel context.
+/// Waits on the done channel of the context, as well as an extra "finished" channel.
+/// If the finished channel is closed first, dial succeeded/failed before the context was cancelled.
+/// If the done channel is closed first, the context was cancelled before the dial operation finished.
+void gc_dial_ctx_watcher(void* arg) {
+    dial_ctx_watcher_arg* watcher_arg = arg;
+    int dummy = 0;
+
+    gc_select_case cases[2] = {
+        {.channel = watcher_arg->done, .direction = GC_CASE_RECEIVE, .data = &dummy},
+        {.channel = watcher_arg->finished, .direction = GC_CASE_RECEIVE, .data = &dummy}
+    };
+    int index = gc_select(cases, 2, false);
+    switch (index) {
+        case 0:
+            // Done channel
+            // The context was cancelled, set the deadline to a date in the past
+            gc_fd_set_write_deadline(watcher_arg->fd, 1);
+            gc_wg_done(watcher_arg->wg);
+            return;
+        case 1:
+            // Finished channel
+            gc_wg_done(watcher_arg->wg);
+        default: //noop;
+    }
+}
+
+gc_fd* gc_net_dial_context(gc_context* ctx, const char *ip, uint16_t port) {
+    if (ctx == NULL) {
+        fprintf(stderr, "GoConC Fatal Error: gc_net_dial_context called with null context.\n");
+        abort();
+    }
+    // If the context is already cancelled/timed out, return
+    if (ctx->error != GC_CONTEXT_NONE) {
+        if (ctx->error == GC_CONTEXT_DEADLINE_EXCEEDED) errno = ETIME;
+        else errno = ECANCELED;
+        return nullptr;
+    }
+    // Create the socket
+    int fd = gc_create_nb_socket(AF_INET, SOCK_STREAM);
+    if (fd == -1) return nullptr;
+    // Create and fill the socket address struct
+    struct sockaddr_in socket_address = {0};
+    if (gc_fill_socket_address(&socket_address, ip, port) == -1) {
+        close(fd);
+        return nullptr;
+    }
+    // Wrap the file descriptor
+    gc_fd* wrapper = gc_fd_wrap(fd);
+    if (wrapper == NULL) {
+        close(fd);
+        return nullptr;
+    }
+    // If the context has a deadline, set the wrapper's deadline to it
+    if (ctx->type == GC_CONTEXT_TIMER) {
+        gc_fd_set_write_deadline(wrapper, ctx->timer.deadline);
+    }
+    // If it is a cancel OR a timer context, run a watcher goroutine
+    // since either could be cancelled
+    gc_waitgroup* wg = nullptr;
+    gc_channel* finished = nullptr;
+    dial_ctx_watcher_arg watcher_arg = {
+        .done = ctx->done,
+        .finished = finished,
+        .fd = wrapper,
+        .wg = wg
+    };
+    if (ctx->type == GC_CONTEXT_CANCEL || ctx->type == GC_CONTEXT_TIMER) {
+        wg = gc_wg_make();
+        gc_wg_add(wg, 1);
+        finished = gc_make(sizeof(char), 0);
+
+        watcher_arg.wg = wg;
+        watcher_arg.finished = finished;
+        gc_go(gc_dial_ctx_watcher, &watcher_arg);
+    }
+    // Connect to it
+    int status = connect(fd, (struct sockaddr*)(&socket_address), sizeof(socket_address));
+    int result_errno = 0;
+    // On "failure", check the error code
+    if (status == -1) {
+        int err = errno;
+        if (err == EINPROGRESS || err == EINTR) {
+            while (true) {
+                // Wait until it is writable
+                if (!gc_poll_wait_write(wrapper->poller_descriptor)) {
+                    result_errno = gc_dial_ctx_get_err(ctx);
+                    break;
+                }
+                // Check the socket's error code to make sure we're actually connected
+                int socket_errno = 0;
+                socklen_t len = sizeof(socket_errno);
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socket_errno, &len) == -1) {
+                    socket_errno = errno;
+                }
+                // If we failed to connect, error out
+                if (socket_errno != 0) {
+                    result_errno = socket_errno;
+                    break;
+                }
+                // Otherwise, check that we've actually connected by checking the name of our peer
+                struct sockaddr_in peer_address = {0};
+                socklen_t peer_len = sizeof(peer_address);
+                status = getpeername(fd, (struct sockaddr*)(&peer_address), &peer_len);
+                int peer_errno = errno;
+                // On success break out of the loop since we've connected successfully
+                if (status == 0) break;
+                // If the error is that we're not connected yet, continue the loop
+                if (peer_errno == ENOTCONN) continue;
+                // Otherwise, we failed to connect
+                result_errno = peer_errno;
+                break;
+            }
+        }
+        else {
+            gc_fd_close(wrapper);
+            errno = err;
+            return nullptr;
+        }
+    }
+    // We have either succeeded or failed. If we made a watcher for the context, we need to kill it
+    if (ctx->type == GC_CONTEXT_CANCEL || ctx->type == GC_CONTEXT_TIMER) {
+        // Close the finished channel in case we succeeded and the watcher is still waiting on the select
+        gc_close(finished);
+        // Wait until the watcher exits
+        gc_wg_wait(wg);
+        // Now we can safely free the "finished" channel
+        gc_free(finished);
+        gc_wg_free(wg);
+    }
+    // Reset the deadline. If we succeeded, this will allow us to return the wrapper without a stale
+    // deadline from the context/watcher stopping all Writes.
+    gc_fd_set_write_deadline(wrapper, 0);
+    // If we failed, close the fd, set errno to the saved value and return
+    if (result_errno != 0) {
+        gc_fd_close(wrapper);
+        errno = result_errno;
+        return nullptr;
+    }
+    // Otherwise, return the finished wrapper
     return wrapper;
 }
 

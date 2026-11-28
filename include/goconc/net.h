@@ -21,6 +21,7 @@
 #ifndef GOCONC_NET_H
 #define GOCONC_NET_H
 
+#include "gc_context.h"
 #include "goconc/fd.h"
 
 /// Listen for incoming connections on a given IP address and port
@@ -48,6 +49,21 @@ gc_fd* gc_net_accept(gc_fd* listener);
 /// @return A <code>gc_fd</code> wrapper for the network file descriptor on success,
 /// <code>nullptr</code> on failure.
 gc_fd* gc_net_dial(const char *ip, uint16_t port);
+
+/// Connect to a listener on a given IP address and port. Takes in a @link gc_context @endlink
+/// as an argument.
+/// @details A background/to-do/value context is ignored. A deadline context has its deadline
+/// set as the Write deadline, a cancel context sets the Write deadline to a time in the past upon
+/// being cancelled.
+/// @details If the operation succeeds before the given context gets its error, any deadline
+/// is removed and the @link gc_fd @endlink is returned as normal.
+/// @note Check the error number using errno if you need the reason for failure.
+/// @param ctx The @link gc_context @endlink that may cancel the operation
+/// @param ip The IP address to connect to
+/// @param port The port on which to dial
+/// @return A <code>gc_fd</code> wrapper for the network file descriptor on success,
+/// <code>nullptr</code> on failure.
+gc_fd* gc_net_dial_context(gc_context* ctx, const char *ip, uint16_t port);
 
 /// Get a port that the file descriptor is assigned to.
 /// @note Check the error number using errno if you need the reason for failure.

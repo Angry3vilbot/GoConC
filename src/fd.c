@@ -32,6 +32,8 @@
 #include "poll_p.h"
 #include "goconc/fd.h"
 
+#include <assert.h>
+
 /// Called once at the start of gc_fd_wrap to ignore SIGPIPE so the program doesn't die
 /// when writing to a closed pipe
 static void gc_ignore_sigpipe() {
@@ -84,6 +86,10 @@ gc_fd* gc_fd_wrap(int fd) {
         return nullptr;
     }
     polldesc->file_descriptor = fd;
+    polldesc->read_timer.function = gc_timer_fd_read_callback;
+    polldesc->write_timer.function = gc_timer_fd_write_callback;
+    polldesc->read_timer.user_arg = polldesc;
+    polldesc->write_timer.user_arg = polldesc;
 
     // Add the poll descriptor to the poller
     if (gc_poller_add(polldesc) == -1) {
@@ -121,10 +127,10 @@ ssize_t gc_fd_read(gc_fd *fd, void *buffer, size_t count) {
 
     fd->active_ref_count++;
     while (true) {
-        // If the descriptor is closing, return
-        if (fd->poller_descriptor->closing) {
-            // Set the error number to Bad File Descriptor
-            errno = EBADF;
+        // If the descriptor is closing or the deadline expired, return
+        if (fd->poller_descriptor->closing || fd->poller_descriptor->read_expired) {
+            // Set the error number
+            errno = fd->poller_descriptor->closing ? EBADF : ETIMEDOUT;
             gc_fd_leave(fd);
             return -1;
         }
@@ -147,8 +153,7 @@ ssize_t gc_fd_read(gc_fd *fd, void *buffer, size_t count) {
                 // On EAGAIN and EWOULDBLOCK, try waiting
                 if (!gc_poll_wait_read(fd->poller_descriptor)) {
                     // Set the error number
-                    // TODO: After timeouts, set to ETIMEDOUT on that
-                    errno = EBADF;
+                    errno = fd->poller_descriptor->closing ? EBADF : ETIMEDOUT;
                     gc_fd_leave(fd);
                     return -1;
                 }
@@ -178,10 +183,10 @@ ssize_t gc_fd_write(gc_fd *fd, const void *buffer, size_t count) {
     // Keep trying to write starting at this offset until all data is written
     size_t bytes_written = 0;
     while (bytes_written < count) {
-        // If the descriptor is closing, return
-        if (fd->poller_descriptor->closing) {
-            // Set the error number to Bad File Descriptor
-            errno = EBADF;
+        // If the descriptor is closing or the deadline expired, return
+        if (fd->poller_descriptor->closing || fd->poller_descriptor->write_expired) {
+            // Set the error number
+            errno = fd->poller_descriptor->closing ? EBADF : ETIMEDOUT;
             gc_fd_leave(fd);
             return bytes_written ? (ssize_t)bytes_written : -1;
         }
@@ -210,8 +215,7 @@ ssize_t gc_fd_write(gc_fd *fd, const void *buffer, size_t count) {
                 // On EAGAIN and EWOULDBLOCK, try waiting
                 if (!gc_poll_wait_write(fd->poller_descriptor)) {
                     // Set the error number
-                    // TODO: After timeouts, set to ETIMEDOUT on that
-                    errno = EBADF;
+                    errno = fd->poller_descriptor->closing ? EBADF : ETIMEDOUT;
                     gc_fd_leave(fd);
                     return bytes_written ? (ssize_t)bytes_written : -1;
                 }
@@ -239,6 +243,9 @@ int gc_fd_close(gc_fd *fd) {
     }
     // Set the poller descriptor's closing flag
     fd->poller_descriptor->closing = true;
+    // Stop the deadline timers
+    gc_timer_stop(&fd->poller_descriptor->read_timer);
+    gc_timer_stop(&fd->poller_descriptor->write_timer);
     // Wake up both waiters (if they exist)
     if (fd->poller_descriptor->read_state == GC_PD_WAIT) gc_pd_unblock(fd->poller_descriptor, 0);
     if (fd->poller_descriptor->write_state == GC_PD_WAIT) gc_pd_unblock(fd->poller_descriptor, 1);
@@ -260,4 +267,84 @@ int gc_fd_close(gc_fd *fd) {
     free(fd);
     errno = err;
     return retv;
+}
+
+/// Helper function used for manually expiring a file descriptor's deadline
+/// @param pd The poll descriptor
+/// @param read Whether to expire the Read deadline
+/// @param write Whether to expire the Write deadline
+static void gc_fd_expire_deadline(gc_polldesc* pd, bool read, bool write) {
+    if (read) {
+        pd->read_expired = true;
+        if (pd->read_state == GC_PD_WAIT) {
+            gc_pd_unblock(pd, 0);
+        }
+    }
+    if (write) {
+        pd->write_expired = true;
+        if (pd->write_state == GC_PD_WAIT) {
+            gc_pd_unblock(pd, 1);
+        }
+    }
+}
+
+int gc_fd_set_deadline_impl(gc_fd* fd, gc_mono_time deadline, bool read, bool write) {
+    if (fd == NULL) {
+        fprintf(stderr, "GoConC Fatal Error: Cannot set deadline on a null gc_fd.\n");
+        abort();
+    }
+    // Cancel any existing timers for the selected direction(s)
+    // Then increment the sequence number(s)
+    if (read) {
+        gc_timer_stop(&fd->poller_descriptor->read_timer);
+        fd->poller_descriptor->read_seq++;
+    }
+    if (write) {
+        gc_timer_stop(&fd->poller_descriptor->write_timer);
+        fd->poller_descriptor->write_seq++;
+    }
+    // If the deadline has already passed, expire immediately
+    if (gc_monotonic_time_now() > deadline) {
+        gc_fd_expire_deadline(fd->poller_descriptor, read, write);
+        return 0;
+    }
+    // Reset the deadline(s)
+    if (read) fd->poller_descriptor->read_expired = false;
+    if (write) fd->poller_descriptor->write_expired = false;
+    // If the deadline is 0, just return after resetting the expired state
+    if (deadline == 0) return 0;
+    // Otherwise, arm the timer(s)
+    if (read) {
+        fd->poller_descriptor->read_armed_seq = fd->poller_descriptor->read_seq;
+        int status = gc_timer_reset(&fd->poller_descriptor->read_timer, deadline - gc_monotonic_time_now());
+        if (status == GC_TIMER_HEAP_ALLOC_ERROR) {
+            // Failed to arm the timer, expire immediately
+            gc_fd_expire_deadline(fd->poller_descriptor, read, write);
+            return -1;
+        }
+    }
+    if (write) {
+        fd->poller_descriptor->write_armed_seq = fd->poller_descriptor->write_seq;
+        int status = gc_timer_reset(&fd->poller_descriptor->write_timer, deadline - gc_monotonic_time_now());
+        if (status == GC_TIMER_HEAP_ALLOC_ERROR) {
+            // Failed to arm the timer, expire immediately
+            gc_fd_expire_deadline(fd->poller_descriptor, write, read);
+            return -1;
+        }
+    }
+    // Shouldn't ever get to this point
+    assert(read == true || write == true);
+    return -1;
+}
+
+int gc_fd_set_read_deadline(gc_fd* fd, gc_mono_time deadline) {
+    return gc_fd_set_deadline_impl(fd, deadline, true, false);
+}
+
+int gc_fd_set_write_deadline(gc_fd* fd, gc_mono_time deadline) {
+    return gc_fd_set_deadline_impl(fd, deadline, false, true);
+}
+
+int gc_fd_set_deadline(gc_fd* fd, gc_mono_time deadline) {
+    return gc_fd_set_deadline_impl(fd, deadline, true, true);
 }

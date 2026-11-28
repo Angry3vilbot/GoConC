@@ -23,6 +23,8 @@
 #include <stddef.h>
 #include <unistd.h>
 
+#include "datetime.h"
+
 /// File Descriptor
 typedef struct gc_fd gc_fd;
 
@@ -58,5 +60,29 @@ ssize_t gc_fd_write(gc_fd *fd, const void *buffer, size_t count);
 /// @param fd The @link gc_fd @endlink to close
 /// @return 0 on success, -1 on failure
 int gc_fd_close(gc_fd *fd);
+
+/// Sets a deadline for Read operations on a file descriptor.
+/// @details Once the deadline expires, any pending reads will be cancelled, and no more read operations
+/// will be possible until the deadline is reset.
+/// @param fd The file descriptor to set the deadline on
+/// @param deadline The deadline in monotonic nanoseconds. <code>0</code> resets and clears the deadline.
+/// @return 0 on success, -1 on error
+int gc_fd_set_read_deadline(gc_fd *fd, gc_mono_time deadline);
+
+/// Sets a deadline for Write operations on a file descriptor.
+/// @details Once the deadline expires, any pending writes will be cancelled, and no more write operations
+/// will be possible until the deadline is reset.
+/// @param fd The file descriptor to set the deadline on
+/// @param deadline The deadline in monotonic nanoseconds. <code>0</code> resets and clears the deadline.
+/// @return 0 on success, -1 on error
+int gc_fd_set_write_deadline(gc_fd *fd, gc_mono_time deadline);
+
+/// Sets a deadline for all operations on a file descriptor.
+/// @details Once the deadline expires, any pending operations will be cancelled, and no more operations
+/// will be possible until the deadline is reset.
+/// @param fd The file descriptor to set the deadline on
+/// @param deadline The deadline in monotonic nanoseconds. <code>0</code> resets and clears the deadline.
+/// @return 0 on success, -1 on error
+int gc_fd_set_deadline(gc_fd *fd, gc_mono_time deadline);
 
 #endif //GOCONC_FD_H

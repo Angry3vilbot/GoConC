@@ -80,7 +80,7 @@ target_include_directories(GoConC
         PUBLIC  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                 $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
         PRIVATE src)
-target_compile_definitions(GoConC PRIVATE _DEFAULT_SOURCE)
+target_compile_definitions(GoConC PRIVATE _GNU_SOURCE)
 
 if(GOCONC_BUILD_TESTS)
     enable_testing()

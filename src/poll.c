@@ -76,6 +76,10 @@ gc_polldesc* gc_pd_alloc() {
     pd_free = pd_free->next;
     retv->next = nullptr;
     retv->in_pool = false;
+    retv->read_timer.heap_index = -1;
+    retv->write_timer.heap_index = -1;
+    retv->read_timer.state = GC_TIMER_STOPPED;
+    retv->write_timer.state = GC_TIMER_STOPPED;
     return retv;
 }
 
@@ -92,7 +96,9 @@ void gc_pd_release(gc_polldesc* pd) {
         fprintf(stderr, "GoConC Fatal Error - gc_pd_release: double release of a gc_polldesc.\n");
         abort();
     }
-
+    // No timers can be running at this point
+    assert(pd->read_timer.state == GC_TIMER_STOPPED);
+    assert(pd->write_timer.state == GC_TIMER_STOPPED);
     // Preserve the sequence number
     uint32_t seq = pd->seq;
     // Zero the struct
@@ -101,6 +107,11 @@ void gc_pd_release(gc_polldesc* pd) {
     pd->seq = seq + 1;
     // Mark it as released so a double release aborts
     pd->in_pool = true;
+    // Mark the timers as stopped so they can be placed into the heap anew
+    pd->read_timer.heap_index = -1;
+    pd->read_timer.state = GC_TIMER_STOPPED;
+    pd->write_timer.heap_index = -1;
+    pd->write_timer.state = GC_TIMER_STOPPED;
     // Push it back onto the free list
     pd->next = pd_free;
     pd_free = pd;
@@ -153,15 +164,18 @@ int gc_poller_ready(gc_polldesc* pd, bool isReadable, bool isWritable) {
 bool gc_poll_wait_read(gc_polldesc* pd) {
     switch (pd->read_state) {
         case GC_PD_NULL:
+            // If the timer already expired, return early
+            if (pd->read_expired) return false;
             // Park until the operation is completed, then consume and return
             pd->read_state = GC_PD_WAIT;
             gc_scheduler* scheduler = gc_sched_get();
             pd->read_goroutine = scheduler->current;
             scheduler->io_waiters++;
             gc_park();
-            // Once we're back, check if we woke up because the poll descriptor is being closed.
+            // Once we're back, check if we woke up because the poll descriptor is being closed,
+            // or the deadline has expired
             // Return false if so.
-            if (pd->closing) return false;
+            if (pd->closing || pd->read_expired) return false;
             // The operation is available now
             return true;
         case GC_PD_READY:
@@ -182,15 +196,18 @@ bool gc_poll_wait_read(gc_polldesc* pd) {
 bool gc_poll_wait_write(gc_polldesc* pd) {
     switch (pd->write_state) {
         case GC_PD_NULL:
+            // If the timer already expired, return early
+            if (pd->write_expired) return false;
             // Park until the operation is completed, then consume and return
             pd->write_state = GC_PD_WAIT;
             gc_scheduler* scheduler = gc_sched_get();
             pd->write_goroutine = scheduler->current;
             scheduler->io_waiters++;
             gc_park();
-            // Once we're back, check if we woke up because the poll descriptor is being closed.
+            // Once we're back, check if we woke up because the poll descriptor is being closed,
+            // or the deadline has expired
             // Return false if so.
-            if (pd->closing) return false;
+            if (pd->closing || pd->write_expired) return false;
             // The operation is available now
             return true;
         case GC_PD_READY:

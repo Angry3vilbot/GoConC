@@ -3,6 +3,8 @@ set(
         descriptors_and_init
         pipe
         tcp
+        deadline
+        dial_context
 )
 
 foreach (name IN LISTS tests)

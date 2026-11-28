@@ -80,5 +80,7 @@ void gc_timer_heap_sift_up(gc_timer_heap* timer_heap, gc_timer* t);
 void gc_timer_heap_sift_down(gc_timer_heap* timer_heap, gc_timer* t);
 gc_timer* gc_timer_make_at(gc_mono_time when, timer_function func);
 gc_timer* gc_context_after(gc_mono_time when, entry_function function, void* arg);
+void gc_timer_fd_read_callback(gc_timer* t, gc_mono_time now);
+void gc_timer_fd_write_callback(gc_timer* t, gc_mono_time now);
 
 #endif //GOCONC_TIMER_P_H

@@ -24,6 +24,7 @@
 #include <stdbool.h>
 
 #include "goroutine.h"
+#include "timer_p.h"
 
 static const size_t GC_PD_CHUNK_SIZE = 128;
 
@@ -44,6 +45,13 @@ typedef struct gc_polldesc {
     gc_goroutine* write_goroutine;
     uint32_t read_seq;
     uint32_t write_seq;
+
+    gc_timer read_timer;
+    gc_timer write_timer;
+    bool read_expired;
+    bool write_expired;
+    uint32_t read_armed_seq;
+    uint32_t write_armed_seq;
 
     bool closing;
     bool registered;

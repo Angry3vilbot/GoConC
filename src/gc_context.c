@@ -184,6 +184,7 @@ gc_context* gc_context_with_deadline(gc_context* parent, gc_mono_time deadline) 
         free(context);
         return nullptr;
     }
+    context->timer.timer = timer;
     // Link the new context to its siblings
     gc_context* last_sibling = get_last_child(parent);
     if (last_sibling == NULL) {

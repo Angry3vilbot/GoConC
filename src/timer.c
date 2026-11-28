@@ -27,6 +27,7 @@
 #include "timer_p.h"
 #include "scheduler_p.h"
 #include "channel_p.h"
+#include "poll_p.h"
 
 /// Sleep timer callback function
 /// Used to wake the goroutine from a timed sleep
@@ -82,6 +83,34 @@ void gc_timer_after_function_callback(gc_timer* t, gc_mono_time now) {
 /// @param t The <code>gc_context_after_function</code>'s timer
 void gc_timer_context_callback(gc_timer* t, gc_mono_time now) {
     t->user_function(t->user_arg);
+}
+
+/// File Descriptor's Read deadline callback
+/// @details Expires the Read deadline and unblocks the waiting goroutine
+/// @param t The <code>gc_fd</code>'s timer
+void gc_timer_fd_read_callback(gc_timer* t, gc_mono_time now) {
+    gc_polldesc* pd = t->user_arg;
+    // If the sequence numbers don't match, do nothing
+    if (pd->read_seq != pd->read_armed_seq) return;
+    // Otherwise, expire the deadline and unblock the waiting goroutine, if there is one
+    pd->read_expired = true;
+    if (pd->read_state == GC_PD_WAIT) {
+        gc_pd_unblock(pd, 0);
+    }
+}
+
+/// File Descriptor's Write deadline callback
+/// @details Expires the Write deadline and unblocks the waiting goroutine
+/// @param t The <code>gc_fd</code>'s timer
+void gc_timer_fd_write_callback(gc_timer* t, gc_mono_time now) {
+    gc_polldesc* pd = t->user_arg;
+    // If the sequence numbers don't match, do nothing
+    if (pd->write_seq != pd->write_armed_seq) return;
+    // Otherwise, expire the deadline and unblock the waiting goroutine, if there is one
+    pd->write_expired = true;
+    if (pd->write_state == GC_PD_WAIT) {
+        gc_pd_unblock(pd, 1);
+    }
 }
 
 gc_timer* gc_timer_alloc(gc_mono_time when, timer_function function) {
