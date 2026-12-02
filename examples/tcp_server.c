@@ -56,14 +56,15 @@
 #include <string.h>
 #include <sys/socket.h>
 
+#include "goconc/defer.h"
+
 void handle_connection(void* args) {
     gc_fd* fd = args;
-    // A defer would've been nice here...
+    GC_DEFER_FD_CLOSE(fd);
     char buffer[1024];
     ssize_t bytes = gc_fd_read(fd, buffer, sizeof(buffer));
     if (bytes == -1) {
         fprintf(stderr, "Failed to read the message: %s\n", strerror(errno));
-        gc_fd_close(fd);
         return;
     }
 
@@ -75,7 +76,6 @@ void handle_connection(void* args) {
     if (gc_fd_write(fd, message, bytes + 5) == -1) {
         fprintf(stderr, "Failed to write the message: %s\n", strerror(errno));
     }
-    gc_fd_close(fd);
 }
 
 int gc_user_main() {
@@ -84,6 +84,8 @@ int gc_user_main() {
         fprintf(stderr, "Failed to create listener\n");
         abort();
     }
+
+    GC_DEFER_FD_CLOSE(listener_fd);
 
     while (true) {
         gc_fd* client_fd = gc_net_accept(listener_fd);
@@ -99,7 +101,6 @@ int gc_user_main() {
         gc_go(handle_connection, client_fd);
     }
 
-    gc_fd_close(listener_fd);
     return 0;
 }
 

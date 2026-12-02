@@ -45,6 +45,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "goconc/defer.h"
+
 typedef struct eat_args {
     gc_waitgroup* wg;
     gc_channel* fm;
@@ -54,6 +56,7 @@ typedef struct eat_args {
 } eat_args;
 void eat(void* arg) {
     eat_args* args = arg;
+    GC_DEFER_DONE(args->wg);
 
     int dummy = 1;
     gc_send(args->fm, &dummy);
@@ -70,8 +73,6 @@ void eat(void* arg) {
     gc_receive(args->forks[(args->index + 1) % args->number_of_threads], &dummy);
     gc_receive(args->fm, &dummy);
     printf("%d done!\n", args->index + 1);
-
-    gc_wg_done(args->wg);
 }
 
 int gc_user_main() {

@@ -10,6 +10,7 @@ set(
         once
         main
         datetime
+        defer
 )
 
 foreach (name IN LISTS tests)
