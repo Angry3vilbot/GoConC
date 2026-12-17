@@ -46,34 +46,28 @@
 #include <stdlib.h>
 
 #include "goconc/defer.h"
+#include "goconc/sugar_macros.h"
 
-typedef struct eat_args {
-    gc_waitgroup* wg;
-    gc_channel* fm;
-    int index;
-    gc_channel** forks;
-    int number_of_threads;
-} eat_args;
-void eat(void* arg) {
-    eat_args* args = arg;
-    GC_DEFER_DONE(args->wg);
+void eat(gc_waitgroup* wg, gc_channel* fm, int index, gc_channel** forks, int number_of_threads) {
+    GC_DEFER_DONE(wg);
 
     int dummy = 1;
-    gc_send(args->fm, &dummy);
-    printf("%d wants to eat.\n", args->index + 1);
-    gc_send(args->forks[args->index], &dummy);
-    printf("%d took fork %d\n", args->index + 1, args->index + 1);
-    gc_send(args->forks[(args->index + 1) % args->number_of_threads], &dummy);
-    printf("%d took fork %d\n", args->index + 1, (args->index + 1) % args->number_of_threads + 1);
+    gc_send(fm, &dummy);
+    printf("%d wants to eat.\n", index + 1);
+    gc_send(forks[index], &dummy);
+    printf("%d took fork %d\n", index + 1, index + 1);
+    gc_send(forks[(index + 1) % number_of_threads], &dummy);
+    printf("%d took fork %d\n", index + 1, (index + 1) % number_of_threads + 1);
 
-    printf("%d eating...\n", args->index + 1);
+    printf("%d eating...\n", index + 1);
     gc_sleep(5 * GC_SECOND);
 
-    gc_receive(args->forks[args->index], &dummy);
-    gc_receive(args->forks[(args->index + 1) % args->number_of_threads], &dummy);
-    gc_receive(args->fm, &dummy);
-    printf("%d done!\n", args->index + 1);
+    gc_receive(forks[index], &dummy);
+    gc_receive(forks[(index + 1) % number_of_threads], &dummy);
+    gc_receive(fm, &dummy);
+    printf("%d done!\n", index + 1);
 }
+GC_GO_DECLARE(eat, gc_waitgroup*, gc_channel*, int, gc_channel**, int)
 
 int gc_user_main() {
     gc_waitgroup* wait_group = gc_wg_make();
@@ -88,15 +82,8 @@ int gc_user_main() {
     for (int i = 0; i < numberOfThreads; i++) {
         forks[i] = gc_make(sizeof(int), 1);
     }
-    eat_args *args = malloc(numberOfThreads * sizeof *args);
     for (int i = 0; i < numberOfThreads; i++) {
-        args[i].wg = wait_group;
-        args[i].fm = foot_man;
-        args[i].forks = forks;
-        args[i].index = i;
-        args[i].number_of_threads = numberOfThreads;
-
-        gc_go(eat, &args[i]);
+        GC_GO(eat, wait_group, foot_man, i, forks, numberOfThreads);
     }
 
     gc_wg_wait(wait_group);
@@ -106,6 +93,6 @@ int gc_user_main() {
     for (int i = 0; i < numberOfThreads; i++) {
         gc_free(forks[i]);
     }
-    free(args);
+
     return 0;
 }

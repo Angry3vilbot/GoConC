@@ -23,6 +23,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #include "poller.h"
@@ -164,6 +165,18 @@ int gc_go_sized(entry_function function, void *arg, size_t size) {
     current->count += 1;
 
     return GC_SUCCESS;
+}
+
+int gc_go_copy(entry_function wrapper, void* data, size_t size) {
+    // Copy the packed arguments to keep them alive until the goroutine returns
+    void* data_copy = malloc(size);
+    if (!data_copy) return GC_GOROUTINE_ALLOC_ERROR;
+    memcpy(data_copy, data, size);
+
+    int retv = gc_go(wrapper, data_copy);
+    // Free the struct if we failed to start the goroutine
+    if (retv != GC_SUCCESS) free(data_copy);
+    return retv;
 }
 
 void gc_Gosched() {

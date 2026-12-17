@@ -161,3 +161,12 @@ int gc_select(gc_select_case* case_list, size_t num_cases, bool has_default) {
     // Return the index of the winner
     return select_state.index;
 }
+
+int gc_select_closed(gc_select_case* case_list, size_t num_cases, bool has_default, bool* out_closed) {
+    int retv = gc_select(case_list, num_cases, has_default);
+    // Set the value at the out pointer if the case isn't the default one
+    if (retv != -1) {
+        *out_closed = case_list[retv].closed;
+    }
+    return retv;
+}

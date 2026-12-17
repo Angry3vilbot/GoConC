@@ -25,6 +25,7 @@
 #include "fd.h"
 #include "mutex.h"
 #include "waitgroup.h"
+#include "util_macros.h"
 
 #if !defined(__GNUC__)
 #   error "gc_defer requires GCC or Clang for __attribute__((cleanup)). Hope and pray that C26 adds official defer."
@@ -41,12 +42,6 @@ static void gc_defer_execute(gc_defer* defer) {
     if (defer->function) defer->function(defer->arg);
 }
 
-/// Concatenates together the prefix (e.g. gc_defer_unlock_) with a auto-incremented postfix
-/// Needed to allow for multiple defers to exist in the same scope.
-#define GC_CONCAT_IMPL(a, b) a##b
-#define GC_CONCAT(a, b) GC_CONCAT_IMPL(a, b)
-/// __COUNTER__ supports multiple defers on the same line, unlike __LINE__
-#define GC_UNIQUE(prefix) GC_CONCAT(prefix, __COUNTER__)
 /// Run a function upon exiting a scope. Similar to how defer works in Go, except for a few big differences.
 /// 1. It's block-scoped instead of function-scoped. This means that a GC_DEFER will run upon the execution
 /// leaving a statement if it's placed in one.

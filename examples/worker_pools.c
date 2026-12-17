@@ -37,38 +37,33 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "goconc.h"
+#include <goconc.h>
+#include "goconc/sugar_macros.h"
 
 typedef struct worker_args {
-    int id;
-    gc_channel* jobs;
-    gc_channel* results;
+
 } worker_args;
-void worker(void* args) {
-    worker_args* wargs = args;
+void worker(int id, gc_channel* jobs, gc_channel* results) {
     int job;
     int result;
     // Or != GC_CHANNEL_CLOSED
-    while (gc_receive(wargs->jobs, &job) == GC_CHANNEL_OK) {
-        printf("worker %d started job %d\n", wargs->id, job);
+    while (gc_receive(jobs, &job) == GC_CHANNEL_OK) {
+        printf("worker %d started job %d\n", id, job);
         gc_sleep(GC_SECOND);
-        printf("worker %d finished job %d\n", wargs->id, job);
+        printf("worker %d finished job %d\n", id, job);
         result = job * 2;
-        gc_send(wargs->results, &result);
+        gc_send(results, &result);
     }
 }
+GC_GO_DECLARE(worker, int, gc_channel*, gc_channel*)
 
 int gc_user_main() {
     const int num_jobs = 5;
     gc_channel* jobs = gc_make(sizeof(int), num_jobs);
     gc_channel* results = gc_make(sizeof(int), num_jobs);
 
-    worker_args* args = calloc(3, sizeof(*args));
     for (int w = 1; w <= 3; w++) {
-        args[w-1].id = w;
-        args[w-1].jobs = jobs;
-        args[w-1].results = results;
-        gc_go(worker, &args[w-1]);
+        GC_GO(worker, w, jobs, results);
     }
 
     // A little extra
@@ -93,6 +88,5 @@ int gc_user_main() {
     gc_free(jobs);
     gc_free(results);
     free(jobs_i);
-    free(args);
     return 0;
 }

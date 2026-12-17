@@ -27,31 +27,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "goconc/channel.h"
-#include "goconc/scheduler.h"
+#include <goconc.h>
+#include "goconc/sugar_macros.h"
 
-struct arg_struct {
-    gc_channel* chan;
-    double value;
-};
-
-void term(void* args) {
-    struct arg_struct* arg = args;
-    double value = 4 * pow(-1, arg->value) / ((2*arg->value + 2) * (2*arg->value + 3) * (2*arg->value + 4));
-    gc_send(arg->chan, &value);
+void term(gc_channel* chan, double k) {
+    GC_SEND(chan, 4 * pow(-1, k) / ((2*k + 2) * (2*k + 3) * (2*k + 4)));
 }
+GC_GO_DECLARE(term, gc_channel*, double);
 
 // pi launches n goroutines to compute an
 // approximation of pi.
 double pi(int n) {
     gc_channel* channel = gc_make(sizeof(double), 0);
-
-    struct arg_struct *args = malloc(n * sizeof *args);
     for (int k = 0; k < n; k++) {
-        args[k].chan = channel;
-        args[k].value = k;
-
-        gc_go(term, &args[k]);
+        GC_GO(term, channel, (double)k);
     }
 
     double f = 3.0;
@@ -62,7 +51,6 @@ double pi(int n) {
     }
 
     gc_free(channel);
-    free(args);
     return f;
 }
 

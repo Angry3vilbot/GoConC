@@ -46,30 +46,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "goconc.h"
+#include <goconc.h>
+#include "goconc/sugar_macros.h"
 
-typedef struct helper_args {
-    gc_channel* bursty_limiter;
-    gc_timer* helper_timer;
-    gc_waitgroup* waitgroup;
-} helper_args;
-void helper(void* args) {
-    helper_args* hargs = args;
-
+void helper(gc_channel* bursty_limiter, gc_timer* helper_timer, gc_waitgroup* waitgroup) {
     gc_wall_time* time;
-    while (gc_receive(gc_timer_get_channel(hargs->helper_timer), &time) == GC_CHANNEL_OK) {
-       gc_send(hargs->bursty_limiter, &time);
+    while (gc_receive(gc_timer_get_channel(helper_timer), &time) == GC_CHANNEL_OK) {
+       gc_send(bursty_limiter, &time);
     }
 
-    gc_wg_done(hargs->waitgroup);
+    gc_wg_done(waitgroup);
 }
+GC_GO_DECLARE(helper, gc_channel*, gc_timer*, gc_waitgroup*)
 
 int gc_user_main() {
     gc_channel* requests = gc_make(sizeof(int), 5);
 
-    int reqs[5] = {1, 2, 3, 4, 5};
     for (int i = 1; i <= 5; i++) {
-        gc_send(requests, &reqs[i-1]);
+        GC_SEND(requests, i);
     }
     gc_close(requests);
 
@@ -88,18 +82,14 @@ int gc_user_main() {
     gc_timer* helper_timer = gc_ticker_make(200 * GC_MILLISECOND);
     // Needed to allow the helpers to all stop before the cleanup
     gc_waitgroup* wg = gc_wg_make();
-    helper_args* hargs = calloc(3, sizeof(*hargs));
     for (int i = 0; i <= 2; i++) {
-        hargs[i].helper_timer = helper_timer;
-        hargs[i].bursty_limiter = bursty_limiter;
-        hargs[i].waitgroup = wg;
-        gc_go(helper, &hargs[i]);
+        GC_GO(helper, bursty_limiter, helper_timer, wg);
         gc_wg_add(wg, 1);
     }
 
     gc_channel* bursty_requests = gc_make(sizeof(int), 5);
     for (int i = 1; i <= 5; i++) {
-        gc_send(bursty_requests, &reqs[i-1]);
+        GC_SEND(bursty_requests, i);
     }
     gc_close(bursty_requests);
     for (int i = 1; i <= 5; i++) {
@@ -120,7 +110,6 @@ int gc_user_main() {
     gc_free(bursty_limiter);
     gc_free(bursty_requests);
     gc_free(requests);
-    free(hargs);
 
     return 0;
 }

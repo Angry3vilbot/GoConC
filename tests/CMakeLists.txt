@@ -11,6 +11,7 @@ set(
         main
         datetime
         defer
+        sugar_macros
 )
 
 foreach (name IN LISTS tests)

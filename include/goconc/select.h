@@ -56,4 +56,18 @@ typedef struct gc_select_case {
 /// @return The index of the winning case, -1 if no case is available and <code>has_default == true</code>
 int gc_select(gc_select_case* case_list, size_t num_cases, bool has_default);
 
+/// Wait on multiple channels. Sets the value at <code>out_closed</code> to the value of the closed
+/// flag of the winning case.
+/// @details Lets a goroutine wait on multiple communication operations.
+/// Blocks until one of its cases can run, then it executes that case.
+/// Checks cases in random order for fairness.
+/// @warning The maximum number of cases in a select is capped at 64
+/// @param case_list The array of @link gc_select_case @endlink cases
+/// @param num_cases The amount of cases in the list
+/// @param has_default Whether the select operates as if it has a default case,
+/// @param out_closed Location at which to store the closed flag.
+/// i.e. does not block if no case can run
+/// @return The index of the winning case, -1 if no case is available and <code>has_default == true</code>
+int gc_select_closed(gc_select_case* case_list, size_t num_cases, bool has_default, bool* out_closed);
+
 #endif //GOCONC_SELECT_H

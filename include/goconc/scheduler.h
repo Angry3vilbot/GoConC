@@ -48,6 +48,14 @@ int gc_go(entry_function function, void *arg);
 /// GC_STACK_ALLOC_ERROR if the stack could not be allocated
 int gc_go_sized(entry_function function, void *arg, size_t size);
 
+/// Copies the argument struct to keep it alive for the wrapper goroutine's use
+/// before running it.
+/// @param wrapper The wrapper goroutine's function
+/// @param data the pointer to the argument struct
+/// @param size the size of the argument struct
+/// @return the return value of @link gc_go @endlink
+int gc_go_copy(entry_function wrapper, void* data, size_t size);
+
 /// Pause the currently running goroutine and return back to the scheduler
 void gc_Gosched();
 
