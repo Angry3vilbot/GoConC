@@ -64,5 +64,7 @@ void gc_cond_signal(gc_cond* cond);
 /// The caller is not required to hold the lock before signalling.
 /// @param cond The <code>gc_cond</code> to broadcast on
 void gc_cond_broadcast(gc_cond* cond);
+// Initializer for readability
+#define GC_COND_INIT {{0}}
 
 #endif //GOCONC_COND_H

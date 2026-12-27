@@ -58,5 +58,7 @@ void gc_rw_mutex_unlock(gc_rw_mutex *rwlock);
 /// @param rwlock The rw mutex to try locking
 /// @return <code>true</code> on success, <code>false</code> if it would be blocked
 bool gc_rw_mutex_trylock(gc_rw_mutex *rwlock);
+// Initializer for readability
+#define GC_RWMUTEX_INIT {{0}}
 
 #endif //GOCONC_RW_MUTEX_H

@@ -58,7 +58,7 @@ void writer(void* args) {
 }
 
 int main() {
-    gc_rw_mutex lock;
+    gc_rw_mutex lock = GC_RWMUTEX_INIT;
     srand(time(nullptr));
 
     writer_args* wargs = malloc(sizeof(writer_args) * 100);

@@ -33,7 +33,7 @@ typedef struct args {
     gc_mutex* mutex;
 } args;
 
-void signal(void* arg) {
+void signaller(void* arg) {
     args* a = arg;
 
     gc_sleep(GC_SECOND);
@@ -62,13 +62,13 @@ void waiter(void* arg) {
 }
 
 int main() {
-    gc_mutex mutex;
-    gc_cond cond;
+    gc_mutex mutex = GC_MUTEX_INIT;
+    gc_cond cond = GC_COND_INIT;
 
     args arg = { .cond = &cond, .mutex = &mutex };
 
     gc_go(waiter, &arg);
-    gc_go(signal, &arg);
+    gc_go(signaller, &arg);
     gc_run();
 
     return 0;
