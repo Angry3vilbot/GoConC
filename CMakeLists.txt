@@ -54,6 +54,9 @@ add_library(GoConC STATIC
         src/fd.c
         src/poll.c
         src/net.c
+        src/semaphore.c
+        src/rw_mutex.c
+        src/cond.c
         ${GOCONC_ARCH_SRC}
         ${GOCONC_POLLER_SRC})
 add_library(GoConC::GoConC ALIAS GoConC)

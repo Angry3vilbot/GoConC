@@ -33,6 +33,6 @@ void gc_mutex_lock_impl(gc_mutex_impl* mi);
 void gc_mutex_unlock_impl(gc_mutex_impl* mi);
 
 static_assert(sizeof(gc_mutex_impl) <= GC_MUTEX_SIZE, "GC_MUTEX_SIZE is too small, make it larger");
-static_assert(_Alignof(gc_mutex_impl) <= _Alignof(gc_mutex), "Alignment is wrong");
+static_assert(_Alignof(gc_mutex_impl) <= _Alignof(gc_mutex), "Mutex struct alignment is wrong");
 
 #endif //GOCONC_MUTEX_P_H

@@ -23,11 +23,9 @@
 // Umbrella Header for the library
 #include "goconc/channel.h"
 #include "goconc/gc_main.h"
-#include "goconc/mutex.h"
-#include "goconc/once.h"
+#include "goconc/sync.h"
 #include "goconc/scheduler.h"
 #include "goconc/select.h"
-#include "goconc/waitgroup.h"
 #include "goconc/timer.h"
 #include "goconc/datetime.h"
 #include "goconc/gc_context.h"

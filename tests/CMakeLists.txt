@@ -12,6 +12,9 @@ set(
         datetime
         defer
         sugar_macros
+        semaphore
+        rw_mutex
+        cond
 )
 
 foreach (name IN LISTS tests)

@@ -54,5 +54,6 @@ gc_waiter* gc_wait_queue_dequeue(gc_wait_queue *queue);
 bool gc_waiter_is_stale(gc_waiter *waiter);
 gc_waiter* gc_wait_queue_dequeue_claimed(gc_wait_queue *queue);
 void gc_wait_queue_remove(gc_wait_queue *queue, gc_waiter *waiter);
+gc_waiter* gc_wait_queue_peek(gc_wait_queue *queue);
 
 #endif //GOCONC_QUEUE_H

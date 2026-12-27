@@ -130,3 +130,11 @@ void gc_wait_queue_remove(gc_wait_queue *queue, gc_waiter *waiter) {
         current = current->next;
     }
 }
+
+/// Get the first waiter from the queue without removing it.
+/// @param queue the queue to peek into
+/// @return The pointer to the top waiter. The waiter remains in the queue and must be removed using
+/// @link gc_wait_queue_remove @endlink
+gc_waiter* gc_wait_queue_peek(gc_wait_queue *queue) {
+    return queue->head;
+}
