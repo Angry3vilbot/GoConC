@@ -55,7 +55,7 @@ void gc_cond_wait_rw_mutex(gc_cond* cond, gc_rw_mutex* rwlock);
 /// @param rwlock The RWMutex lock to use for waiting, locked as a reader.
 void gc_cond_wait_rw_mutex_Rlock(gc_cond* cond, gc_rw_mutex* rwlock);
 
-/// Wakes up one goroutine waiting on the condition variable, if there are any.
+/// Wakes up one goroutine waiting on the condition variable, if there is any.
 /// The caller is not required to hold the lock before signalling.
 /// @param cond The <code>gc_cond</code> to signal on
 void gc_cond_signal(gc_cond* cond);

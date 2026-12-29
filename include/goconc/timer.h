@@ -96,7 +96,7 @@ gc_channel* gc_timer_get_channel(gc_timer* timer);
 * @details Creates a new ticker and allocates memory for it. The ticker sends to its channel after each tick.
 * To get access to the channel that the ticker sends to when it fires, use @link gc_timer_get_channel @endlink.
 * @warning You must call @link gc_ticker_free @endlink after you finish using the ticker
-* (or at the end of the program) to free the memory allocated to the timer, otherwise you'll get a memory leak.
+* (or at the end of the program) to free the memory allocated to the ticker, otherwise you'll get a memory leak.
 * \n
 * @warning Do not manually free or close the ticker's channel. It will be freed by @link gc_ticker_free @endlink.
 * @param period The duration of the tick.

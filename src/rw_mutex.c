@@ -28,7 +28,7 @@
 /// Convert the gc_rw_mutex into a gc_rw_mutex_impl for use in functions
 /// @param m The public gc_rw_mutex
 /// @return The private gc_rw_mutex_impl
-static gc_rw_mutex_impl* impl(gc_rw_mutex *m) {
+static gc_rw_mutex_impl* impl(gc_rw_mutex* m) {
     return (gc_rw_mutex_impl *)m;
 }
 
@@ -88,7 +88,7 @@ void gc_rw_mutex_Runlock_impl(gc_rw_mutex_impl* rwlock) {
     }
 }
 
-bool gc_rw_mutex_tryRlock(gc_rw_mutex *rwlock) {
+bool gc_rw_mutex_tryRlock(gc_rw_mutex* rwlock) {
     if (rwlock == nullptr) {
         fprintf(stderr, "GoConC Fatal Error: gc_rw_mutex_tryRlock: rwlock is null\n");
         abort();
@@ -107,7 +107,7 @@ bool gc_rw_mutex_tryRlock_impl(gc_rw_mutex_impl* rwlock) {
     return false;
 }
 
-void gc_rw_mutex_lock(gc_rw_mutex *rwlock) {
+void gc_rw_mutex_lock(gc_rw_mutex* rwlock) {
     if (rwlock == nullptr) {
         fprintf(stderr, "GoConC Fatal Error: gc_rw_mutex_lock: rwlock is null\n");
         abort();
@@ -135,7 +135,7 @@ void gc_rw_mutex_lock_impl(gc_rw_mutex_impl* rwlock) {
     gc_park();
 }
 
-void gc_rw_mutex_unlock(gc_rw_mutex *rwlock) {
+void gc_rw_mutex_unlock(gc_rw_mutex* rwlock) {
     if (rwlock == nullptr) {
         fprintf(stderr, "GoConC Fatal Error: gc_rw_mutex_unlock: rwlock is null\n");
         abort();
@@ -174,7 +174,7 @@ void gc_rw_mutex_unlock_impl(gc_rw_mutex_impl* rwlock) {
     }
 }
 
-bool gc_rw_mutex_trylock(gc_rw_mutex *rwlock) {
+bool gc_rw_mutex_trylock(gc_rw_mutex* rwlock) {
     if (rwlock == nullptr) {
         fprintf(stderr, "GoConC Fatal Error: gc_rw_mutex_trylock: rwlock is null\n");
         abort();

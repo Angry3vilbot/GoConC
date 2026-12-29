@@ -26,6 +26,24 @@
 #include "goconc/sugar_macros.h"
 // Test that the syntactic sugar macros work as intended
 
+void deferred_function(int num1, int num2) {
+    fprintf(stderr, "Deferred function called.\n");
+    fprintf(stderr, "Arguments: %d, %d\n", num1, num2);
+    assert(num1 == 100);
+    assert(num2 == 20);
+}
+GC_GO_DECLARE(deferred_function, int, int)
+
+void deferrer(int num1, int num2) {
+    GC_DEFER_ARGS(deferred_function, num1 + 1, num2 + 2);
+    fprintf(stderr, "This is the Deferrer.\n");
+    fprintf(stderr, "Arguments: %d, %d\n", num1, num2);
+    assert(num1 == 99);
+    assert(num2 == 18);
+    fprintf(stderr, "After this line is the deferred function.\n");
+}
+GC_GO_DECLARE(deferrer, int, int)
+
 void sender(gc_channel* chan) {
     GC_SEND(chan, 123456);
 }
@@ -35,14 +53,14 @@ void selector(gc_channel* in, gc_channel* out) {
     int recv;
     switch (GC_SELECT(GC_SEND_CASE(out, 1234), GC_RECEIVE_CASE(in, &recv))) {
         case 0:
-            fprintf(stderr, "Sent data somehow?");
+            fprintf(stderr, "Sent data somehow?\n");
             abort();
         case 1:
-            fprintf(stderr, "Received data successfully: %d.", recv);
+            fprintf(stderr, "Received data successfully: %d.\n", recv);
             assert(recv == 123456);
             break;
         default:
-            fprintf(stderr, "Default case fired for some reason?");
+            fprintf(stderr, "Default case fired for some reason?\n");
             abort();
     }
 }
@@ -63,6 +81,9 @@ int main() {
     gc_channel* out_channel = gc_make(sizeof(int), 0);
     GC_GO(selector, in_channel, out_channel);
     GC_GO(sender, in_channel);
+    gc_run();
+
+    GC_GO(deferrer, 99, 18);
     gc_run();
 
     gc_free(in_channel);

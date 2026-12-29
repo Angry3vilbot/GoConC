@@ -50,6 +50,9 @@ static void gc_defer_execute(gc_defer* defer) {
 /// 4. If you reallocate a e.g. char buffer, defer will still see the old pointer, since the argument
 /// is only evaluated once. Pass a pointer to the pointer instead, or, if using it for freeing, use the
 /// provided dedicated <code>GC_DEFER_FREE_PTR</code>.
+/// @note <code>longjmp</code>, <code>exit</code> and <code>abort</code> will not run the deferred functions.\n
+/// @note If you want to defer a function using the syntactic sugar version of <code>gc_go</code> (i.e. with multiple arguments),
+/// use @link GC_DEFER_ARGS @endlink instead.
 #define GC_DEFER(fn, arg) gc_defer GC_UNIQUE(gc_defer_) \
     __attribute__((cleanup(gc_defer_execute))) = { fn, arg }
 
@@ -71,5 +74,14 @@ static void gc_defer_wg_done_(void* wg) { gc_wg_done(wg); }
 
 static void gc_defer_fd_close_(void* fd) { gc_fd_close(fd); }
 #define GC_DEFER_FD_CLOSE(fd) GC_DEFER(gc_defer_fd_close_, fd)
+
+static void gc_defer_rw_unlock_(void* rwlock) { gc_rw_mutex_unlock(rwlock); }
+#define GC_DEFER_RW_UNLOCK(rwlock) GC_DEFER(gc_defer_rw_unlock_, rwlock)
+
+static void gc_defer_rw_Runlock_(void* rwlock) { gc_rw_mutex_Runlock(rwlock); }
+#define GC_DEFER_RW_RUNLOCK(rwlock) GC_DEFER(gc_defer_rw_Runlock_, rwlock)
+
+static void gc_defer_semaphore_release_(void* sem, int count) { gc_semaphore_release(sem, count); }
+#define GC_DEFER_SEMAPHORE_RELEASE(sem, count) GC_DEFER(gc_defer_semaphore_release_, sem, count)
 
 #endif //GOCONC_DEFER_H

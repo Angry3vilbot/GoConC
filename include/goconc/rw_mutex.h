@@ -31,33 +31,33 @@ typedef struct gc_rw_mutex {
 
 /// Lock rwlock for reading
 /// @param rwlock The rw mutex to lock
-void gc_rw_mutex_Rlock(gc_rw_mutex *rwlock);
+void gc_rw_mutex_Rlock(gc_rw_mutex* rwlock);
 
 /// Undo one reader lock on rwlock. Does not affect any other reader locks.
 /// @param rwlock The rw mutex to undo the lock on
-void gc_rw_mutex_Runlock(gc_rw_mutex *rwlock);
+void gc_rw_mutex_Runlock(gc_rw_mutex* rwlock);
 
 /// Try to lock rwlock for reading and report the result
 /// @note There are very few cases when one would legitimately need to use this.
 /// @param rwlock The rw mutex to try locking
 /// @return <code>true</code> on success, <code>false</code> if it would be blocked
-bool gc_rw_mutex_tryRlock(gc_rw_mutex *rwlock);
+bool gc_rw_mutex_tryRlock(gc_rw_mutex* rwlock);
 
 /// Lock rwlock for writing. If the lock is already locked for any operation,
 /// it blocks until the lock is completely free.
 /// @param rwlock The rw mutex to lock
-void gc_rw_mutex_lock(gc_rw_mutex *rwlock);
+void gc_rw_mutex_lock(gc_rw_mutex* rwlock);
 
 /// Unlock rwlock for reading/writing
 /// @note A locked Mutex can be unlocked by a different goroutine than the one that locked it.
 /// @param rwlock The rw mutex to unlock
-void gc_rw_mutex_unlock(gc_rw_mutex *rwlock);
+void gc_rw_mutex_unlock(gc_rw_mutex* rwlock);
 
 /// Try to lock rwlock for writing and report the result
 /// @note There are very few cases when one would legitimately need to use this
 /// @param rwlock The rw mutex to try locking
 /// @return <code>true</code> on success, <code>false</code> if it would be blocked
-bool gc_rw_mutex_trylock(gc_rw_mutex *rwlock);
+bool gc_rw_mutex_trylock(gc_rw_mutex* rwlock);
 // Initializer for readability
 #define GC_RWMUTEX_INIT {{0}}
 

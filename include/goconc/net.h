@@ -36,7 +36,7 @@ gc_fd* gc_net_listen(const char *ip, uint16_t port, int backlog);
 /// Accept a pending connection from a listener's queue
 /// @note Check the error number using errno if you need the reason for failure.
 /// @note For example, a server loop on error should check for EMFILE and ENFILE error codes,
-/// and back off for a moment, since it has ran out of file descriptors.
+/// and back off for a moment, since it has run out of file descriptors.
 /// @param listener The <code>gc_fd</code> containing a network file descriptor of a listener
 /// @return A <code>gc_fd</code> wrapper for the network file descriptor on success,
 /// <code>nullptr</code> on failure.

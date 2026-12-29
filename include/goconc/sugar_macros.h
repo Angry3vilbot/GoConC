@@ -52,115 +52,243 @@
     }
 #define GC_GO_DECLARE_1(fn, T0) \
     typedef struct { T0 a0; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_2(fn, T0, T1) \
     typedef struct { T0 a0; T1 a1; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_3(fn, T0, T1, T2) \
     typedef struct { T0 a0; T1 a1; T2 a2; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_4(fn, T0, T1, T2, T3) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_5(fn, T0, T1, T2, T3, T4) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_6(fn, T0, T1, T2, T3, T4, T5) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_7(fn, T0, T1, T2, T3, T4, T5, T6) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_8(fn, T0, T1, T2, T3, T4, T5, T6, T7) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_9(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_10(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_11(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_12(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; T11 a11; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_13(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; T11 a11; T12 a12; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_14(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; T11 a11; T12 a12; T13 a13; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_15(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; T11 a11; T12 a12; T13 a13; T14 a14; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13, pack.a14); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13, pack.a14); \
+        fn##_gc_invoke(pack); \
     }
 #define GC_GO_DECLARE_16(fn, T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15) \
     typedef struct { T0 a0; T1 a1; T2 a2; T3 a3; T4 a4; T5 a5; T6 a6; T7 a7; T8 a8; T9 a9; T10 a10; T11 a11; T12 a12; T13 a13; T14 a14; T15 a15; } fn##_gc_pack; \
-    static void fn##_gc_wrapper(void* p) { \
+    static inline void fn##_gc_invoke(fn##_gc_pack pack) { \
+        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13, pack.a14, pack.a15); \
+    } \
+    /* Used by GC_DEFER_ARGS to invoke the function without freeing the arguments struct */ \
+    static inline void fn##_gc_call(void* p) { \
+        fn##_gc_invoke(*(fn##_gc_pack*)p); \
+    } \
+    /* Used by GC_GO to invoke the function and free the arguments struct */ \
+    static inline void fn##_gc_wrapper(void* p) { \
         fn##_gc_pack pack = *(fn##_gc_pack*)p; /* copy out the packed args */ \
         free(p); \
-        fn(pack.a0, pack.a1, pack.a2, pack.a3, pack.a4, pack.a5, pack.a6, pack.a7, pack.a8, pack.a9, pack.a10, pack.a11, pack.a12, pack.a13, pack.a14, pack.a15); \
+        fn##_gc_invoke(pack); \
     }
 //endregion
 
@@ -263,7 +391,7 @@
 
 /// Macro constructor for a select case
 /// @details Creates a Receive case for a select. Best used inside the @link GC_SELECT @endlink macro,
-/// but can also be used to initializes cases for your own array to use with @link gc_select @endlink.
+/// but can also be used to initialize cases for your own array to use with @link gc_select @endlink.
 /// @param chan The channel to receive on
 /// @param destination The pointer to where to place the received data
 #define GC_RECEIVE_CASE(chan, destination) \
@@ -271,7 +399,7 @@
 
 /// Macro constructor for a select case
 /// @details Creates a Send case for a select. Best used inside the @link GC_SELECT @endlink macro,
-/// but can also be used to initializes cases for your own array to use with @link gc_select @endlink, as
+/// but can also be used to initialize cases for your own array to use with @link gc_select @endlink, as
 /// long as they are in the same block. Supports r-values and loop-iteration-scoped variables.
 /// @param chan The channel to send data into.
 /// @param value The data to send. Does not have to be a pointer anymore (passing a pointer makes it send
@@ -289,5 +417,18 @@
 /// @return GC_CHANNEL_OK on success, GC_CHANNEL_CLOSED if the channel was closed
 #define GC_SEND(channel, data) \
     gc_send((channel), &(typeof(data)){ (data) })
+
+/// Run a function upon exiting a scope. Used with @link GC_GO_DECLARE @endlink to allow passing
+/// multiple arguments to the deferred function. See @link GC_DEFER @endlink for more details.
+/// @param fn The function to run upon exiting the scope. Must have a wrapper
+/// declared with @link GC_GO_DECLARE @endlink.
+/// @param ... The argument(s) for said function.
+#define GC_DEFER_ARGS(fn, ...) \
+    GC_DEFER_ARGS_IMPL(fn, GC_UNIQUE(gc_defer_args), GC_UNIQUE(gc_defer_wrapper), __VA_ARGS__)
+
+#define GC_DEFER_ARGS_IMPL(fn, args_name, wrapper_name, ...) \
+    fn##_gc_pack args_name = { __VA_ARGS__ }; \
+    __attribute__((cleanup(gc_defer_execute))) \
+    gc_defer wrapper_name = { .function = fn##_gc_call, .arg = &args_name }
 
 #endif //GOCONC_SUGAR_MACROS_H

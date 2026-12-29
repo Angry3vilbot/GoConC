@@ -62,7 +62,7 @@ gc_context* gc_context_with_deadline(gc_context* parent, gc_mono_time deadline);
 /// Create a new context with a deadline at <code>gc_monotonic_time_now() + timeout</code>.
 /// @details Calls @link gc_context_with_deadline @endlink with current time + timeout
 /// @param parent The parent context to attach it to
-/// @param timeout The timestamp at/after which to cancel the context
+/// @param timeout The duration after which to cancel the context
 /// @return The pointer to the created <code>gc_context</code>, <code>nullptr</code> on allocation failure
 gc_context* gc_context_with_timeout(gc_context* parent, gc_duration timeout);
 
@@ -89,9 +89,9 @@ void gc_context_cancel(gc_context* context);
 /// Returns <code>nullptr</code> if the given gc_context can never be cancelled.\n\n
 /// @link gc_context_with_cancel @endlink closes Done when it is cancelled manually.\n
 /// @link gc_context_with_deadline @endlink closes Done when the deadline expires.\n
-/// @link gc_context_with_timeout @endlink closes done when the timeout elapses.
+/// @link gc_context_with_timeout @endlink closes Done when the timeout elapses.
 /// @param context The context from which to get the Done channel
-/// @return The pointer to the Done channel
+/// @return The pointer to the Done channel, or <code>nullptr</code> if the context can never be cancelled
 gc_channel* gc_context_done(gc_context* context);
 
 /// Returns the error code of the given gc_context

@@ -40,9 +40,6 @@
 #include <goconc.h>
 #include "goconc/sugar_macros.h"
 
-typedef struct worker_args {
-
-} worker_args;
 void worker(int id, gc_channel* jobs, gc_channel* results) {
     int job;
     int result;

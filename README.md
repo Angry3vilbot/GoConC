@@ -3,13 +3,15 @@ A library for modern C providing Go-style concurrency features
 ## Features
 - Goroutines: starting, including using a custom stack size, and yielding.
 - Channels: buffered and unbuffered, `close()`.
-- Mutex Locks: `lock()`, `unlock()`, `trylock()` *if you really need it*.
-- WaitGroups: `Add()`, `Done()` and `Wait()`.
-- Gosched: pause a running goroutine and return back to the scheduler
-- Once: run a given function only once, similar to `sync.Once`.
+- Concurrency Primitives: `WaitGroup`, `Mutex`, `Once`, `Semaphore`, `RWMutex`, `Cond`.
 - gc_main: run a given function as the main goroutine.
 - GoConC::main: A sublibrary for running gc_main with less code using `gc_user_main`.
 - Select: wait on multiple channel operations at the same time.
+- Timers: `sleep`, `after`, tickers and timeouts.
+- Time: monotonic and wall clock time functions, constants for seconds, minutes, etc.
+- Context: cancel operations on a timer/deadline or manually
+- Netpoller: non-blocking TCP I/O with read and write deadlines and context support.
+- Macros: syntactic sugar and `__attribute__((cleanup(...)))`-based `defer`
 - Backend required for managing goroutines, including:
   - A fast context switch written in assembly
   - A scheduler with deadlock detection
@@ -21,7 +23,7 @@ include(FetchContent)
 
 FetchContent_Declare(GoConC
     GIT_REPOSITORY https://github.com/Angry3vilbot/GoConC.git
-    GIT_TAG 0.1.0
+    GIT_TAG 0.2.0
 )
 
 FetchContent_MakeAvailable(GoConC)
@@ -37,7 +39,7 @@ cmake --build build
 cmake --install build --prefix /usr/local
 ```
 ```cmake
-find_package(GoConC 0.1.0 REQUIRED)
+find_package(GoConC 0.2.0 REQUIRED)
 target_link_libraries(app PRIVATE GoConC::GoConC)
 # If you need the sublibrary
 target_link_libraries(app PRIVATE GoConC::main)
@@ -137,8 +139,9 @@ int main(int argc, char **argv) {
     return 0;
 }
 ```
+Special macros are provided to handle packing, lifetime and unpacking of argument structs, as well as allowing the use of a normal list of arguments, instead of a single `void*`. See the API docs.
 ### 4. Channels
-Channels are a way for goroutines to pass values between one another. They work similarly to how Go's channels work. Note, however, that you need to pass a pointer to data in order to send/receive data.
+Channels are a way for goroutines to pass values between one another. They work similarly to how Go's channels work. Note, however, that you need to pass a pointer to data in order to send/receive data. Sending r-values is possible via a macro.
 ```C
 #include <stdio.h>
 #include <stdlib.h>
@@ -292,16 +295,19 @@ int main() {
     return 0;
 }
 ```
+With macros the syntax can be made significantly shorter, as well as allow sending r-values:
+```C
+switch (GC_SELECT(GC_RECEIVE_CASE(channel, &recval), GC_SEND_CASE(channel, 458))){...}
+```
 ### More Examples
 If you want to see more examples, you can look at the tests inside the `tests` directory, or look at the `examples` folder.
 ## Compatibility
-As of version 0.1.0, the library is `ONLY COMPATIBLE WITH THE x86-64 System V ARCHITECTURE`. This is due to the fact that each architecture requires its own custom implementation of the context switch, trampoline and goroutine context initialization.
+As of version 0.2.0, the library is `ONLY COMPATIBLE WITH THE x86-64 System V ARCHITECTURE`. This is due to the fact that each architecture requires its own custom implementation of the context switch, trampoline and goroutine context initialization.
+
+Additionally, certain features (e.g. the Netpoller and certain macros) require specific compiler extensions or are only implemented on Linux. You can find out the specifics by looking at the API docs.
 ## Limitations
-As of version 0.1.0:
+As of version 0.2.0:
 - The library provides only single-threaded concurrency. All of its features are NOT guaranteed to be thread-safe (assume that none of them are).
-- Arguments provided to goroutines must be pointers, and they MUST outlive the goroutine they're provided to (or at least until they're no longer needed). This is because the arguments live in the `gc_go`'s caller.
-- Channels and WaitGroups must be destroyed manually, otherwise you get a memory leak. Make sure that you only destroy them once you're done using them.
-- Mutex Locks (or anything that uses them) MUST NOT be passed by value or copied, because the copy will have a corrupted wait queue.
+- Channels, WaitGroups, Context and Timers/Tickers must be destroyed manually, otherwise you get a memory leak. Make sure that you only destroy them once you're done using them.
 - The scheduler is fairly basic, it is single-threaded, and it does not have preemption.
 - Goroutines have a fixed stack size. By default, i.e. when calling `gc_go()`, their stack size is 64 KB. This means that, theoretically, you could end up running out of memory, both in terms of total system memory, and goroutine's personal stack (especially if you're doing deep recursion). You can use `gc_go_sized` to set a custom stack size.
-- Blocking calls, such as `sleep()` or `read()` block the entire thread and, as such, every goroutine.
